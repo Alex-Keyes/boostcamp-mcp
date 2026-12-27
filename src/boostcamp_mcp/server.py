@@ -86,19 +86,14 @@ async def get_training_history(
     except ValueError as e:
         return f"Error: {e}"
 
-    api = get_api_client()
-    try:
+    async def fetch(api: BoostcampAPI) -> str:
         raw = await api.get_training_history(timezone_offset)
-    except BoostcampAuthException as e:
-        return (f"Authentication Error: {str(e)}. "
-                "Please run 'uv run login' again.")
-    except Exception as e:
-        return f"Error: {str(e)}"
+        result = history.shape_history(
+            raw, start_date=start_date, end_date=end_date, detail=detail,
+            page=page, page_size=page_size)
+        return json.dumps(result, indent=2)
 
-    result = history.shape_history(
-        raw, start_date=start_date, end_date=end_date, detail=detail,
-        page=page, page_size=page_size)
-    return json.dumps(result, indent=2)
+    return await handle_api_call(fetch)
 
 @mcp.tool()
 async def get_payment_history() -> str:
